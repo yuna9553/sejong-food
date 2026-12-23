@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>정부세종청사 맛집 지도</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f6f5f2;color:#222}
+header{padding:20px 20px 12px;max-width:1100px;margin:auto}h1{margin:0 0 4px;font-size:24px}.sub{color:#666;font-size:14px}
+.filters{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;border:1px solid #ccc;background:#fff;border-radius:20px;padding:6px 14px;cursor:pointer}button.on{background:#1f4e79;border-color:#1f4e79;color:#fff}
+main{max-width:1100px;margin:auto;padding:0 20px;display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+#map{height:70vh;min-height:360px;border-radius:12px;background:#e8e6e1;position:sticky;top:12px;display:flex;align-items:center;justify-content:center}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;border:2px solid transparent;cursor:pointer}.card.sel{border-color:#1f4e79}
+.card h2{margin:0 0 6px;font-size:17px}.card p{margin:3px 0;font-size:14px;color:#444}.card a{color:#1f4e79;margin-right:12px;font-size:14px}
+.num{display:inline-flex;width:24px;height:24px;border-radius:50%;background:#1f4e79;color:#fff;align-items:center;justify-content:center;font-size:13px;margin-right:6px}
+.pin .num{margin:0;border:2px solid #fff;width:28px;height:28px;box-shadow:0 1px 4px #0006}
+footer{max-width:1100px;margin:auto;padding:12px 20px 24px;font-size:12px;color:#777}
+@media(max-width:760px){main{grid-template-columns:1fr}#map{height:45vh;min-height:280px;position:static}}
+</style></head><body>
+<header><h1>정부세종청사 맛집 지도</h1><div class="sub">구글 평점 4.5 이상 · 리뷰 50개 이상 8곳 · 2026년 12월 23일 기준</div><div class="filters" id="f"></div></header>
+<main><div id="map">지도를 불러오지 못했습니다. 인터넷 연결을 확인하세요.</div><div id="list"></div></main>
+<footer>장소 정보·평점: Google · 영업시간과 메뉴는 바뀔 수 있으니 방문 전 확인하세요.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const D=[{"n": "밥꽃한상", "g": "한식", "r": 4.9, "c": 355, "m": "정식 · 떡갈비, 제육잡채", "h": "월~토 11:00–15:00, 17:00–21:00 / 일 휴무", "a": "도움8로 91", "p": "044-865-0696", "y": 36.504197, "x": 127.2716315}, {"n": "소담촌 세종점", "g": "한식", "r": 4.5, "c": 64, "m": "월남쌈 샤브샤브", "h": "매일 11:00–22:00", "a": "나성북로 15 3층", "p": "044-864-9297", "y": 36.4897308, "x": 127.2584009}, {"n": "청미관", "g": "한식", "r": 4.9, "c": 196, "m": "족발·보쌈 · 저녁 위주", "h": "평일 16:00–23:00 / 주말 12:00–23:00", "a": "나성북1로 23 803동 1층 152~154호", "p": "050-71346-9234", "y": 36.4915536, "x": 127.2586397}, {"n": "충실옥 뼈해장국", "g": "한식", "r": 4.8, "c": 197, "m": "뼈해장국, 감자탕 · 청사에서 남쪽으로 다소 거리 있음", "h": "평일 11:00–20:00 / 토 11:00–15:00 / 일 휴무", "a": "한누리대로 207", "p": "044-864-9907", "y": 36.4831754, "x": 127.2598272}, {"n": "올리부스", "g": "양식", "r": 5.0, "c": 212, "m": "감자수프, 파스타, 리소토", "h": "매일 11:00–15:00, 17:00–20:30", "a": "가름로 232 SBC센터 B동 113호", "p": "050-71411-1928", "y": 36.4956263, "x": 127.2649084}, {"n": "르가든블루", "g": "양식", "r": 4.8, "c": 296, "m": "파스타, 피자, 연어스테이크", "h": "평일 11:00–22:00 / 주말 휴무", "a": "한누리대로 411 KT&G세종타워A 1층", "p": "", "y": 36.50115, "x": 127.2588209}, {"n": "드링크어웨이크 세종점", "g": "양식", "r": 4.9, "c": 111, "m": "버거, 파스타, 해산물 튀김", "h": "매일 11:00–21:00", "a": "어진동 539", "p": "", "y": 36.5011289, "x": 127.258862}, {"n": "하나텐동", "g": "일식", "r": 4.8, "c": 124, "m": "텐동", "h": "월~토 11:30–15:00, 17:00–21:00 / 일 11:30–15:30", "a": "가름로 232 B동 1층 107호", "p": "050-71386-6360", "y": 36.4954256, "x": 127.2653361}];
+let map,marks=[];
+if(window.L){const el=document.getElementById('map');el.textContent='';el.style.display='block';
+map=L.map(el);L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{attribution:'&copy; OpenStreetMap &copy; CARTO',maxZoom:19}).addTo(map);
+marks=D.map((d,i)=>L.marker([d.y,d.x],{icon:L.divIcon({className:'pin',html:'<span class="num">'+(i+1)+'</span>',iconSize:[28,28],iconAnchor:[14,14]})}).bindPopup('<b>'+d.n+'</b><br>'+d.m).on('click',()=>select(i,false)));}
+const list=document.getElementById('list');
+const cards=D.map((d,i)=>{const e=document.createElement('div');e.className='card';
+const q=encodeURIComponent('세종 '+d.n);
+e.innerHTML=`<h2><span class="num">${i+1}</span>${d.n}</h2><p>★ ${d.r.toFixed(1)} (${d.c}) · ${d.g}</p><p>${d.m}</p><p>${d.h}</p><p>세종시 ${d.a}${d.p?' · <a href="tel:'+d.p+'">'+d.p+'</a>':''}</p><a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버 지도</a><a href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener">카카오맵</a>`;
+e.onclick=ev=>{if(ev.target.tagName!=='A')select(i,true)};list.appendChild(e);return e});
+function select(i,fromList){cards.forEach((c,j)=>c.classList.toggle('sel',i===j));
+if(!map)return;if(fromList){map.setView([D[i].y,D[i].x],17);marks[i].openPopup()}else cards[i].scrollIntoView({behavior:'smooth',block:'nearest'})}
+function filter(g){const pts=[];D.forEach((d,i)=>{const s=g==='전체'||d.g===g;cards[i].style.display=s?'':'none';if(map){s?marks[i].addTo(map):marks[i].remove();if(s)pts.push([d.y,d.x])}});
+if(map)map.fitBounds(pts,{padding:[30,30],maxZoom:16});
+document.querySelectorAll('#f button').forEach(b=>b.classList.toggle('on',b.textContent===g))}
+['전체','한식','일식','양식'].forEach(g=>{const b=document.createElement('button');b.textContent=g;b.onclick=()=>filter(g);document.getElementById('f').appendChild(b)});
+filter('전체');
+</script></body></html>
